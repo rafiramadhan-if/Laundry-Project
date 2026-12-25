@@ -1,87 +1,91 @@
 #include "BSTLayanan.h"
 #include <ostream>
 
-// Semua operasi kunci memakai urutan ID string. ID aplikasi selalu Lxxx.
-// Kompleksitas pencarian O(h), bukan selalu O(log n).
-const Layanan* BSTLayanan::cari(const std::string& id) const {
-    Node* p = root;
-    while (p) {
-        if (id == p->data.id) return &p->data;
-        p = id < p->data.id ? p->left : p->right;
+// Key operations use lexicographical string IDs. Application IDs are always Lxxx.
+// Search complexity is O(h), not necessarily O(log n).
+const BSTLayananData* BSTLayanan::find(const std::string& id) const {
+    BSTLayananNode* current = root;
+    while (current) {
+        if (id == current->data.id) return &current->data;
+        current = id < current->data.id ? current->left : current->right;
     }
     return nullptr;
 }
 
-bool BSTLayanan::tambah(const Layanan& layanan) {
-    if (layanan.id.empty() || layanan.nama.empty() ||
-        layanan.hargaPerKg <= 0 || layanan.estimasiJam <= 0) return false;
-    Node** posisi = &root;
-    while (*posisi) {
-        if (layanan.id == (*posisi)->data.id) return false;
-        posisi = layanan.id < (*posisi)->data.id ? &(*posisi)->left : &(*posisi)->right;
+bool BSTLayanan::add(const BSTLayananData& service) {
+    if (service.id.empty() || service.name.empty() ||
+        service.pricePerKg <= 0 || service.estimatedHours <= 0) return false;
+    BSTLayananNode** link = &root;
+    while (*link) {
+        if (service.id == (*link)->data.id) return false;
+        link = service.id < (*link)->data.id ? &(*link)->left : &(*link)->right;
     }
-    *posisi = new Node(layanan);
+    *link = new BSTLayananNode(service);
     return true;
 }
 
-bool BSTLayanan::ubah(const Layanan& layanan) {
-    if (layanan.nama.empty() || layanan.hargaPerKg <= 0 || layanan.estimasiJam <= 0)
+bool BSTLayanan::update(const BSTLayananData& service) {
+    if (service.name.empty() || service.pricePerKg <= 0 || service.estimatedHours <= 0)
         return false;
-    Node* p = root;
-    while (p) {
-        if (layanan.id == p->data.id) { p->data = layanan; return true; }
-        p = layanan.id < p->data.id ? p->left : p->right;
+    BSTLayananNode* current = root;
+    while (current) {
+        if (service.id == current->data.id) {
+            current->data = service;
+            return true;
+        }
+        current = service.id < current->data.id ? current->left : current->right;
     }
     return false;
 }
 
-bool BSTLayanan::hapus(const std::string& id) {
-    Node** posisi = &root;
-    while (*posisi && (*posisi)->data.id != id)
-        posisi = id < (*posisi)->data.id ? &(*posisi)->left : &(*posisi)->right;
-    if (!*posisi) return false;
-    Node* korban = *posisi;
-    if (!korban->left) *posisi = korban->right;
-    else if (!korban->right) *posisi = korban->left;
+bool BSTLayanan::remove(const std::string& id) {
+    BSTLayananNode** link = &root;
+    while (*link && (*link)->data.id != id)
+        link = id < (*link)->data.id ? &(*link)->left : &(*link)->right;
+    if (!*link) return false;
+    BSTLayananNode* nodeToDelete = *link;
+    if (!nodeToDelete->left) *link = nodeToDelete->right;
+    else if (!nodeToDelete->right) *link = nodeToDelete->left;
     else {
-        // Ganti dengan successor: node terkecil pada subtree kanan.
-        Node** posisiPengganti = &korban->right;
-        while ((*posisiPengganti)->left) posisiPengganti = &(*posisiPengganti)->left;
-        Node* pengganti = *posisiPengganti;
-        korban->data = pengganti->data;
-        *posisiPengganti = pengganti->right;
-        delete pengganti;
+        // Replace with the successor: the smallest node in the right subtree.
+        BSTLayananNode** successorLink = &nodeToDelete->right;
+        while ((*successorLink)->left)
+            successorLink = &(*successorLink)->left;
+        BSTLayananNode* successor = *successorLink;
+        nodeToDelete->data = successor->data;
+        *successorLink = successor->right;
+        delete successor;
         return true;
     }
-    delete korban;
+    delete nodeToDelete;
     return true;
 }
 
-void BSTLayanan::inorder(const Node* node, std::ostream& out) {
+void BSTLayanan::inorder(const BSTLayananNode* node, std::ostream& output) {
     if (!node) return;
-    inorder(node->left, out);
-    out << node->data.id << " | " << node->data.nama << " | Rp "
-        << node->data.hargaPerKg << "/kg | " << node->data.estimasiJam << " jam\n";
-    inorder(node->right, out);
+    inorder(node->left, output);
+    output << node->data.id << " | " << node->data.name << " | Rp "
+        << node->data.pricePerKg << "/kg | " << node->data.estimatedHours << " hours\n";
+    inorder(node->right, output);
 }
 
-void BSTLayanan::tampilkan(std::ostream& out) const {
-    if (!root) out << "Katalog layanan kosong.\n";
-    else inorder(root, out);
+void BSTLayanan::display(std::ostream& output) const {
+    if (!root) output << "Service catalog is empty.\n";
+    else inorder(root, output);
 }
 
 BSTLayanan::~BSTLayanan() {
-    // Rotasi sederhana untuk pembersihan iteratif, tanpa rekursi dalam destructor.
+    // Iteratively clean up the tree using simple rotations.
     while (root) {
         if (root->left) {
-            Node* kiri = root->left;
-            root->left = kiri->right;
-            kiri->right = root;
-            root = kiri;
+            BSTLayananNode* left = root->left;
+            root->left = left->right;
+            left->right = root;
+            root = left;
         } else {
-            Node* hapus = root;
+            BSTLayananNode* nodeToDelete = root;
             root = root->right;
-            delete hapus;
+            delete nodeToDelete;
         }
     }
 }

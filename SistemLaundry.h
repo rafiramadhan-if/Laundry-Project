@@ -5,21 +5,21 @@
 #include "StackRak.h"
 
 class SistemLaundry {
-    BSTLayanan katalog;
-    QueueNota antrean;
-    std::unique_ptr<Nota> sedangDicuci;
-    StackRak rak;
-    QueueNota riwayat; // Menggunakan kembali ADT Queue untuk arsip sesi.
-    unsigned long long nomorBerikutnya = 1;
-    void menuLayanan();
-    void terimaCucian();
-    void kelolaItem();
-    void mulaiProses();
-    void selesaikan();
-    void ambilCucian();
-    void cariNota() const;
+    BSTLayanan catalog;
+    QueueNota queue;
+    std::unique_ptr<QueueNotaData> currentReceipt;
+    StackRak rack;
+    QueueNota history;
+    unsigned long long nextNumber = 1;
+    void manageServices();
+    void receiveLaundry();
+    void manageItems();
+    void startProcessing();
+    void completeProcessing();
+    void pickupLaundry();
+    void findReceipt() const;
 public:
     SistemLaundry();
-    void jalankan();
+    void run();
 };
 #endif

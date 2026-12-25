@@ -2,65 +2,64 @@
 #include <ostream>
 #include <utility>
 
-StackRak::Node* StackRak::lepasAtas() {
+StackRak::StackRakNode* StackRak::detachTop() {
     if (!top) return nullptr;
-    Node* hasil = top;
+    StackRakNode* result = top;
     top = top->next;
-    hasil->next = nullptr;
-    --banyak;
-    return hasil;
+    result->next = nullptr;
+    --count;
+    return result;
 }
 
-void StackRak::pasangAtas(Node* node) {
+void StackRak::attachTop(StackRakNode* node) {
     if (!node) return;
     node->next = top;
     top = node;
-    ++banyak;
+    ++count;
 }
 
-void StackRak::push(std::unique_ptr<Nota>&& nota) {
-    if (nota) pasangAtas(new Node{std::move(nota)});
+void StackRak::push(std::unique_ptr<QueueNotaData>&& receipt) {
+    if (receipt) attachTop(new StackRakNode{std::move(receipt)});
 }
 
-std::unique_ptr<Nota> StackRak::pop() {
-    Node* node = lepasAtas();
+std::unique_ptr<QueueNotaData> StackRak::pop() {
+    StackRakNode* node = detachTop();
     if (!node) return nullptr;
-    auto hasil = std::move(node->data);
+    auto result = std::move(node->data);
     delete node;
-    return hasil;
+    return result;
 }
 
-const Nota* StackRak::peek() const { return top ? top->data.get() : nullptr; }
+const QueueNotaData* StackRak::peek() const { return top ? top->data.get() : nullptr; }
 
-Nota* StackRak::cari(const std::string& id) const {
-    for (Node* p = top; p; p = p->next)
-        if (p->data->id == id) return p->data.get();
+QueueNotaData* StackRak::find(const std::string& id) const {
+    for (StackRakNode* current = top; current; current = current->next)
+        if (current->data->id == id) return current->data.get();
     return nullptr;
 }
 
-std::unique_ptr<Nota> StackRak::ambil(const std::string& id, std::size_t& dipindah) {
-    dipindah = 0;
-    if (!cari(id)) return nullptr;
-    StackRak sementara;
-    // Pemindahan node melalui top tetap mengikuti LIFO, tanpa alokasi tambahan.
+std::unique_ptr<QueueNotaData> StackRak::take(const std::string& id, std::size_t& movedCount) {
+    movedCount = 0;
+    if (!find(id)) return nullptr;
+    StackRak temporary;
     while (top->data->id != id) {
-        sementara.pasangAtas(lepasAtas());
-        ++dipindah;
+        temporary.attachTop(detachTop());
+        ++movedCount;
     }
-    auto hasil = pop();
-    while (sementara.top) pasangAtas(sementara.lepasAtas());
-    return hasil;
+    auto result = pop();
+    while (temporary.top) attachTop(temporary.detachTop());
+    return result;
 }
 
-void StackRak::tampilkan(std::ostream& out) const {
-    if (!top) out << "Rak masih kosong.\n";
-    for (Node* p = top; p; p = p->next) {
-        out << "----------------------------------------\n";
-        if (p == top) out << "[TOP] ";
-        p->data->tampilkan(out);
+void StackRak::display(std::ostream& output) const {
+    if (!top) output << "Rack is empty.\n";
+    for (StackRakNode* current = top; current; current = current->next) {
+        output << "----------------------------------------\n";
+        if (current == top) output << "[TOP] ";
+        current->data->display(output);
     }
 }
 
 StackRak::~StackRak() {
-    while (top) delete lepasAtas();
+    while (top) delete detachTop();
 }

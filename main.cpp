@@ -4,8 +4,8 @@
 
 int main() {
     try {
-        SistemLaundry sistem;
-        sistem.jalankan();
+        SistemLaundry system;
+        system.run();
     } catch (const std::exception& e) {
         std::cerr << "Program berhenti: " << e.what() << '\n';
         return 1;
