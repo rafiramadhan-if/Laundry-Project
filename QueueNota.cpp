@@ -5,89 +5,88 @@
 #include <utility>
 
 namespace {
-    // Nilai lebih kecil = prioritas lebih tinggi (Kilat 6 jam < Express 24 jam < Reguler 72 jam)
-    int tingkatPrioritas(const Nota& nota) {
-        return nota.layanan.estimasiJam;
+    int priorityLevel(const QueueNotaData& receipt) {
+        return receipt.service.estimatedHours;
     }
 }
 
-Nota::Nota(const std::string& idBaru, const std::string& pelanggan,
-           double beratKg, const Layanan& pilihan)
-    : id(idBaru), nama(pelanggan), berat(beratKg), layanan(pilihan),
-      total(std::llround(beratKg * static_cast<double>(pilihan.hargaPerKg))) {}
+QueueNotaData::QueueNotaData(const std::string& newId, const std::string& customer,
+           double weight, const BSTLayananData& selectedService)
+    : id(newId), customerName(customer), weightKg(weight), service(selectedService),
+      total(std::llround(weight * static_cast<double>(selectedService.pricePerKg))) {}
 
-void Nota::tampilkan(std::ostream& out) const {
-    const char* namaStatus = "Mengantre";
+void QueueNotaData::display(std::ostream& output) const {
+    const char* statusName = "Queued";
     switch (status) {
-        case StatusNota::Mengantre: break;
-        case StatusNota::Dicuci: namaStatus = "Dicuci"; break;
-        case StatusNota::SiapDiambil: namaStatus = "Siap diambil"; break;
-        case StatusNota::Diambil: namaStatus = "Diambil"; break;
+        case QueueNotaStatus::Queued: break;
+        case QueueNotaStatus::Washing: statusName = "Washing"; break;
+        case QueueNotaStatus::ReadyForPickup: statusName = "Ready for pickup"; break;
+        case QueueNotaStatus::PickedUp: statusName = "Picked up"; break;
     }
-    out << id << " | " << nama << " | " << namaStatus << '\n'
-        << "Layanan: " << layanan.id << " " << layanan.nama << '\n'
+    output << id << " | " << customerName << " | " << statusName << '\n'
+        << "Service: " << service.id << " " << service.name << '\n'
         << std::fixed << std::setprecision(2)
-        << "Berat: " << berat << " kg | Tarif: Rp " << layanan.hargaPerKg << "/kg\n"
-        << "Total: Rp " << total << " | Estimasi pengerjaan: "
-        << layanan.estimasiJam << " jam\n";
-    if (!waktuSelesai.empty()) out << "Selesai: " << waktuSelesai << '\n';
-    items.tampilkan(out);
+        << "Weight: " << weightKg << " kg | Rate: Rp " << service.pricePerKg << "/kg\n"
+        << "Total: Rp " << total << " | Estimated processing time: "
+        << service.estimatedHours << " hours\n";
+    if (!completionTime.empty()) output << "Completed: " << completionTime << '\n';
+    items.display(output);
 }
 
-void QueueNota::enqueue(std::unique_ptr<Nota>&& nota) {
-    if (!nota) return;
-    Node* baru = new Node{std::move(nota)};
+void QueueNota::enqueue(std::unique_ptr<QueueNotaData>&& receipt) {
+    if (!receipt) return;
+    QueueNotaNode* newNode = new QueueNotaNode{std::move(receipt)};
 
     if (!front) {
-        front = rear = baru;
-    } else if (tingkatPrioritas(*baru->data) < tingkatPrioritas(*front->data)) {
-        baru->next = front;
-        front = baru;
+        front = rear = newNode;
+    } else if (priorityLevel(*newNode->data) < priorityLevel(*front->data)) {
+        newNode->next = front;
+        front = newNode;
     } else {
-        Node* curr = front;
-        while (curr->next && tingkatPrioritas(*curr->next->data) <= tingkatPrioritas(*baru->data)) {
-            curr = curr->next;
+        QueueNotaNode* current = front;
+        while (current->next && priorityLevel(*current->next->data) <= priorityLevel(*newNode->data)) {
+            current = current->next;
         }
-        baru->next = curr->next;
-        curr->next = baru;
-        if (!baru->next) {
-            rear = baru;
+        newNode->next = current->next;
+        current->next = newNode;
+        if (!newNode->next) {
+            rear = newNode;
         }
     }
-    ++banyak;
+    ++count;
 }
 
-std::unique_ptr<Nota> QueueNota::dequeue() {
+std::unique_ptr<QueueNotaData> QueueNota::dequeue() {
     if (!front) return nullptr;
-    Node* lama = front;
+    QueueNotaNode* oldFront = front;
     front = front->next;
     if (!front) rear = nullptr;
-    auto hasil = std::move(lama->data);
-    delete lama;
-    --banyak;
-    return hasil;
+    auto result = std::move(oldFront->data);
+    delete oldFront;
+    --count;
+    return result;
 }
 
-Nota* QueueNota::cari(const std::string& id) const {
-    for (Node* p = front; p; p = p->next)
-        if (p->data->id == id) return p->data.get();
+QueueNotaData* QueueNota::find(const std::string& id) const {
+    for (QueueNotaNode* current = front; current; current = current->next)
+        if (current->data->id == id) return current->data.get();
     return nullptr;
 }
 
-void QueueNota::tampilkan(std::ostream& out) const {
-    if (!front) out << "Daftar kosong.\n";
-    for (Node* p = front; p; p = p->next) {
-        out << "----------------------------------------\n";
-        if (p == front) out << "[FRONT] ";
-        if (p == rear) out << "[REAR] ";
-        p->data->tampilkan(out);
+void QueueNota::display(std::ostream& output) const {
+    if (!front) output << "Queue is empty.\n";
+    for (QueueNotaNode* current = front; current; current = current->next) {
+        output << "----------------------------------------\n";
+        if (current == front) output << "[FRONT] ";
+        if (current == rear) output << "[REAR] ";
+        current->data->display(output);
     }
 }
 
 QueueNota::~QueueNota() {
     while (front) {
-        Node* lama = front;
+        QueueNotaNode* oldFront = front;
         front = front->next;
-        delete lama; // unique_ptr membebaskan Nota beserta LinkedListItem.
+        delete oldFront;
     }
 }

@@ -3,31 +3,31 @@
 #include <iosfwd>
 #include <string>
 
-struct Layanan {
-    std::string id, nama;
-    long long hargaPerKg = 0; // Rupiah bulat
-    int estimasiJam = 0;
+struct BSTLayananData {
+    std::string id, name;
+    long long pricePerKg = 0;
+    int estimatedHours = 0;
 };
 
 class BSTLayanan {
-    struct Node {
-        Layanan data;
-        Node* left = nullptr;
-        Node* right = nullptr;
-        explicit Node(const Layanan& nilai) : data(nilai) {}
+    struct BSTLayananNode {
+        BSTLayananData data;
+        BSTLayananNode* left = nullptr;
+        BSTLayananNode* right = nullptr;
+        explicit BSTLayananNode(const BSTLayananData& value) : data(value) {}
     };
-    Node* root = nullptr;
-    static void inorder(const Node* node, std::ostream& out);
+    BSTLayananNode* root = nullptr;
+    static void inorder(const BSTLayananNode* node, std::ostream& output);
 public:
     BSTLayanan() = default;
     ~BSTLayanan();
     BSTLayanan(const BSTLayanan&) = delete;
     BSTLayanan& operator=(const BSTLayanan&) = delete;
-    bool tambah(const Layanan& layanan);
-    const Layanan* cari(const std::string& id) const;
-    bool ubah(const Layanan& layanan);
-    bool hapus(const std::string& id);
-    bool kosong() const { return root == nullptr; }
-    void tampilkan(std::ostream& out) const;
+    bool add(const BSTLayananData& service);
+    const BSTLayananData* find(const std::string& id) const;
+    bool update(const BSTLayananData& service);
+    bool remove(const std::string& id);
+    bool isEmpty() const { return root == nullptr; }
+    void display(std::ostream& output) const;
 };
 #endif

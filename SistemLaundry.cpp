@@ -10,7 +10,7 @@
 namespace {
 struct InputBerakhir {};
 
-std::string teks(const std::string& prompt) {
+std::string textInput(const std::string& prompt) {
     while (true) {
         std::cout << prompt;
         std::string nilai;
@@ -25,9 +25,9 @@ std::string teks(const std::string& prompt) {
 }
 
 template <typename T>
-T angka(const std::string& prompt, T minimum, T maksimum) {
+T numberInput(const std::string& prompt, T minimum, T maksimum) {
     while (true) {
-        std::istringstream in(teks(prompt));
+        std::istringstream in(textInput(prompt));
         T nilai{};
         if (in >> nilai) {
             in >> std::ws;
@@ -40,7 +40,7 @@ T angka(const std::string& prompt, T minimum, T maksimum) {
 }
 
 std::string idInput(const std::string& prompt) {
-    std::string id = teks(prompt);
+    std::string id = textInput(prompt);
     for (char& c : id) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
     return id;
 }
@@ -52,21 +52,21 @@ bool idLayananValid(const std::string& id) {
            id[3] >= '0' && id[3] <= '9';
 }
 
-double bacaBerat() {
+double readWeight() {
     while (true) {
-        double berat = angka<double>("Berat kg (maks. 2 desimal): ", 0.01, 10000.0);
-        double bulat = std::round(berat * 100) / 100;
-        if (std::abs(bulat - berat) < 1e-8) return bulat;
+        double weight = numberInput<double>("Berat kg (maks. 2 desimal): ", 0.01, 10000.0);
+        double rounded = std::round(weight * 100) / 100;
+        if (std::abs(rounded - weight) < 1e-8) return rounded;
         std::cout << "Gunakan maksimal dua angka desimal, contoh 2.50.\n";
     }
 }
 
-void inputItem(LinkedListItem& items, std::size_t urutan = 0) {
-    const std::string jenis = teks("Jenis pakaian: ");
-    int jumlah = angka<int>("Jumlah helai: ", 1, 100000);
-    const std::string catatan = teks("Catatan (- jika tidak ada): ");
-    if (urutan == 0) items.tambah(jenis, jumlah, catatan);
-    else items.ubah(urutan, jenis, jumlah, catatan);
+void inputItem(LinkedListItem& items, std::size_t index = 0) {
+    const std::string type = textInput("Jenis pakaian: ");
+    int quantity = numberInput<int>("Jumlah helai: ", 1, 100000);
+    const std::string notes = textInput("Catatan (- jika tidak ada): ");
+    if (index == 0) items.add(type, quantity, notes);
+    else items.update(index, type, quantity, notes);
 }
 
 std::string waktuSekarang() {
@@ -81,158 +81,158 @@ std::string waktuSekarang() {
 
 SistemLaundry::SistemLaundry() {
     // Contoh tarif untuk simulasi. Dapat diubah melalui menu layanan.
-    katalog.tambah({"L002", "Express", 12000, 24});
-    katalog.tambah({"L001", "Reguler", 7000, 72});
-    katalog.tambah({"L003", "Kilat", 18000, 6});
+    catalog.add({"L002", "Express", 12000, 24});
+    catalog.add({"L001", "Reguler", 7000, 72});
+    catalog.add({"L003", "Kilat", 18000, 6});
 }
 
-void SistemLaundry::menuLayanan() {
+void SistemLaundry::manageServices() {
     while (true) {
         std::cout << "\n=== KATALOG LAYANAN (BST) ===\n"
                   << "1. Daftar layanan\n2. Tambah layanan\n3. Cari layanan\n"
                   << "4. Ubah layanan\n5. Hapus layanan\n0. Kembali\n";
-        int menu = angka<int>("Pilihan: ", 0, 5);
-        if (menu == 0) return;
-        if (menu == 1) { katalog.tampilkan(std::cout); continue; }
+        int choice = numberInput<int>("Pilihan: ", 0, 5);
+        if (choice == 0) return;
+        if (choice == 1) { catalog.display(std::cout); continue; }
         const auto id = idInput("ID layanan Lxxx (0 untuk batal): ");
         if (id == "0") continue;
         if (!idLayananValid(id)) {
             std::cout << "Format ID harus L diikuti 3 angka, contoh L004.\n";
             continue;
         }
-        const Layanan* ada = katalog.cari(id);
-        if (menu == 2 && ada) { std::cout << "ID sudah digunakan.\n"; continue; }
-        if (menu != 2 && !ada) { std::cout << "Layanan tidak ditemukan.\n"; continue; }
-        if (menu == 3) {
-            std::cout << ada->id << " | " << ada->nama << " | Rp " << ada->hargaPerKg
-                      << "/kg | " << ada->estimasiJam << " jam\n";
-        } else if (menu == 5) {
-            katalog.hapus(id);
+        const BSTLayananData* existing = catalog.find(id);
+        if (choice == 2 && existing) { std::cout << "ID sudah digunakan.\n"; continue; }
+        if (choice != 2 && !existing) { std::cout << "Layanan tidak ditemukan.\n"; continue; }
+        if (choice == 3) {
+            std::cout << existing->id << " | " << existing->name << " | Rp " << existing->pricePerKg
+                      << "/kg | " << existing->estimatedHours << " jam\n";
+        } else if (choice == 5) {
+            catalog.remove(id);
             std::cout << "Layanan dihapus. Data pada nota lama tetap tersimpan.\n";
         } else {
-            Layanan data;
+            BSTLayananData data;
             data.id = id;
-            data.nama = teks("Nama layanan: ");
-            data.hargaPerKg = angka<long long>("Tarif Rp/kg (bulat): ", 1LL, 1000000LL);
-            data.estimasiJam = angka<int>("Estimasi pengerjaan (jam): ", 1, 8760);
-            if (menu == 2) katalog.tambah(data);
-            else katalog.ubah(data);
+            data.name = textInput("Nama layanan: ");
+            data.pricePerKg = numberInput<long long>("Tarif Rp/kg (bulat): ", 1LL, 1000000LL);
+            data.estimatedHours = numberInput<int>("Estimasi pengerjaan (jam): ", 1, 8760);
+            if (choice == 2) catalog.add(data);
+            else catalog.update(data);
             std::cout << "Layanan tersimpan. Perubahan berlaku untuk nota baru.\n";
         }
     }
 }
 
-void SistemLaundry::terimaCucian() {
-    if (katalog.kosong()) {
+void SistemLaundry::receiveLaundry() {
+    if (catalog.isEmpty()) {
         std::cout << "Tambahkan layanan sebelum menerima cucian.\n";
         return;
     }
-    katalog.tampilkan(std::cout);
-    auto idLayanan = idInput("Pilih ID layanan (0 untuk batal): ");
-    if (idLayanan == "0") return;
-    const Layanan* pilihan = katalog.cari(idLayanan);
-    if (!pilihan) { std::cout << "Layanan tidak ditemukan.\n"; return; }
-    std::string nama = teks("Nama pelanggan: ");
-    double berat = bacaBerat();
+    catalog.display(std::cout);
+    auto serviceId = idInput("Pilih ID layanan (0 untuk batal): ");
+    if (serviceId == "0") return;
+    const BSTLayananData* selectedService = catalog.find(serviceId);
+    if (!selectedService) { std::cout << "Layanan tidak ditemukan.\n"; return; }
+    std::string customerName = textInput("Nama pelanggan: ");
+    double weight = readWeight();
     std::ostringstream id;
-    id << 'N' << std::setfill('0') << std::setw(3) << nomorBerikutnya;
-    auto nota = std::make_unique<Nota>(id.str(), nama, berat, *pilihan);
-    int banyak = angka<int>("Jumlah jenis/rincian pakaian: ", 1, 1000);
-    for (int i = 0; i < banyak; ++i) {
+    id << 'N' << std::setfill('0') << std::setw(3) << nextNumber;
+    auto receipt = std::make_unique<QueueNotaData>(id.str(), customerName, weight, *selectedService);
+    int itemCount = numberInput<int>("Jumlah jenis/rincian pakaian: ", 1, 1000);
+    for (int i = 0; i < itemCount; ++i) {
         std::cout << "Rincian ke-" << i + 1 << '\n';
-        inputItem(nota->items);
+        inputItem(receipt->items);
     }
     // Input selesai sebelum enqueue: EOF tidak meninggalkan nota setengah jadi.
-    Nota* tersimpan = nota.get();
-    antrean.enqueue(std::move(nota));
-    ++nomorBerikutnya;
+    QueueNotaData* storedReceipt = receipt.get();
+    queue.enqueue(std::move(receipt));
+    ++nextNumber;
     std::cout << "Nota masuk ke belakang antrean.\n";
-    tersimpan->tampilkan(std::cout);
+    storedReceipt->display(std::cout);
 }
 
-void SistemLaundry::kelolaItem() {
+void SistemLaundry::manageItems() {
     auto id = idInput("ID nota mengantre (0 untuk batal): ");
     if (id == "0") return;
-    Nota* nota = antrean.cari(id);
+    QueueNotaData* nota = queue.find(id);
     if (!nota) { std::cout << "Nota tidak ada dalam antrean.\n"; return; }
-    nota->items.tampilkan(std::cout);
+    nota->items.display(std::cout);
     std::cout << "1. Tambah rincian\n2. Ubah rincian\n3. Hapus rincian\n0. Batal\n";
-    int menu = angka<int>("Pilihan: ", 0, 3);
-    if (menu == 0) return;
-    if (menu == 1) {
-        if (nota->items.ukuran() >= 1000) {
+    int choice = numberInput<int>("Pilihan: ", 0, 3);
+    if (choice == 0) return;
+    if (choice == 1) {
+        if (nota->items.size() >= 1000) {
             std::cout << "Maksimal 1000 rincian per nota.\n";
             return;
         }
         inputItem(nota->items);
     } else {
-        if (menu == 3 && nota->items.ukuran() == 1) {
+        if (choice == 3 && nota->items.size() == 1) {
             std::cout << "Nota harus memiliki minimal satu rincian.\n";
             return;
         }
-        const auto nomor = angka<int>("Nomor rincian: ", 1, static_cast<int>(nota->items.ukuran()));
-        if (menu == 2) inputItem(nota->items, static_cast<std::size_t>(nomor));
-        else nota->items.hapus(static_cast<std::size_t>(nomor));
+        const auto itemNumber = numberInput<int>("Nomor rincian: ", 1, static_cast<int>(nota->items.size()));
+        if (choice == 2) inputItem(nota->items, static_cast<std::size_t>(itemNumber));
+        else nota->items.remove(static_cast<std::size_t>(itemNumber));
     }
     std::cout << "Rincian diperbarui. Tarif tetap berdasarkan berat, bukan jumlah helai.\n";
 }
 
-void SistemLaundry::mulaiProses() {
-    if (sedangDicuci) {
-        std::cout << "Selesaikan " << sedangDicuci->id << " terlebih dahulu.\n";
+void SistemLaundry::startProcessing() {
+    if (currentReceipt) {
+        std::cout << "Selesaikan " << currentReceipt->id << " terlebih dahulu.\n";
         return;
     }
-    sedangDicuci = antrean.dequeue();
-    if (!sedangDicuci) { std::cout << "Antrean masih kosong.\n"; return; }
-    sedangDicuci->status = StatusNota::Dicuci;
-    std::cout << "Mulai mencuci nota terdepan: " << sedangDicuci->id << '\n';
+    currentReceipt = queue.dequeue();
+    if (!currentReceipt) { std::cout << "Antrean masih kosong.\n"; return; }
+    currentReceipt->status = QueueNotaStatus::Washing;
+    std::cout << "Mulai mencuci nota terdepan: " << currentReceipt->id << '\n';
 }
 
-void SistemLaundry::selesaikan() {
-    if (!sedangDicuci) { std::cout << "Tidak ada cucian yang sedang diproses.\n"; return; }
+void SistemLaundry::completeProcessing() {
+    if (!currentReceipt) { std::cout << "Tidak ada cucian yang sedang diproses.\n"; return; }
     const std::string waktu = waktuSekarang();
-    Nota* selesai = sedangDicuci.get();
-    rak.push(std::move(sedangDicuci));
-    selesai->status = StatusNota::SiapDiambil;
-    selesai->waktuSelesai = waktu;
+    QueueNotaData* selesai = currentReceipt.get();
+    rack.push(std::move(currentReceipt));
+    selesai->status = QueueNotaStatus::ReadyForPickup;
+    selesai->completionTime = waktu;
     std::cout << selesai->id << " selesai dan masuk ke TOP rak.\n";
 }
 
-void SistemLaundry::ambilCucian() {
+void SistemLaundry::pickupLaundry() {
     auto id = idInput("ID nota yang diambil (0 untuk batal): ");
     if (id == "0") return;
-    if (!rak.cari(id)) { std::cout << "Nota tidak ditemukan di rak siap ambil.\n"; return; }
+    if (!rack.find(id)) { std::cout << "Nota tidak ditemukan di rak siap ambil.\n"; return; }
     std::size_t dipindah = 0;
-    auto nota = rak.ambil(id, dipindah);
-    nota->status = StatusNota::Diambil;
+    auto nota = rack.take(id, dipindah);
+    nota->status = QueueNotaStatus::PickedUp;
     std::cout << "Cucian diserahkan. " << dipindah
               << " nota dipindah sementara lalu dikembalikan ke rak.\n";
-    nota->tampilkan(std::cout);
-    riwayat.enqueue(std::move(nota));
+    nota->display(std::cout);
+    history.enqueue(std::move(nota));
 }
 
-void SistemLaundry::cariNota() const {
+void SistemLaundry::findReceipt() const {
     auto id = idInput("ID nota (0 untuk batal): ");
     if (id == "0") return;
-    const Nota* nota = antrean.cari(id);
-    if (!nota && sedangDicuci && sedangDicuci->id == id) nota = sedangDicuci.get();
-    if (!nota) nota = rak.cari(id);
-    if (!nota) nota = riwayat.cari(id);
+    const QueueNotaData* nota = queue.find(id);
+    if (!nota && currentReceipt && currentReceipt->id == id) nota = currentReceipt.get();
+    if (!nota) nota = rack.find(id);
+    if (!nota) nota = history.find(id);
     if (!nota) std::cout << "Nota tidak ditemukan.\n";
-    else nota->tampilkan(std::cout);
+    else nota->display(std::cout);
 }
 
-void SistemLaundry::jalankan() {
+void SistemLaundry::run() {
     std::cout << "=== SISTEM MANAJEMEN LAUNDRY ===\n"
               << "Queue + Linked List + BST + Stack\n"
               << "Tarif awal adalah contoh. Data sesi hilang setelah program ditutup.\n"
               << "Semua layanan mengikuti FIFO. Estimasi dihitung sejak mulai dikerjakan.\n";
     try {
         while (true) {
-            std::cout << "\nMengantre: " << antrean.ukuran()
-                      << " | Dicuci: " << (sedangDicuci ? 1 : 0)
-                      << " | Siap ambil: " << rak.ukuran()
-                      << " | Sudah diambil: " << riwayat.ukuran() << '\n'
+            std::cout << "\nMengantre: " << queue.size()
+                      << " | Dicuci: " << (currentReceipt ? 1 : 0)
+                      << " | Siap ambil: " << rack.size()
+                      << " | Sudah diambil: " << history.size() << '\n'
                       << "1. Kelola layanan (BST)\n"
                       << "2. Terima cucian baru\n"
                       << "3. Kelola rincian nota mengantre\n"
@@ -245,23 +245,23 @@ void SistemLaundry::jalankan() {
                       << "10. Cari nota semua status\n"
                       << "11. Riwayat pengambilan sesi\n"
                       << "0. Keluar\n";
-            const int menu = angka<int>("Pilihan: ", 0, 11);
-            if (menu == 0) break;
-            switch (menu) {
-                case 1: menuLayanan(); break;
-                case 2: terimaCucian(); break;
-                case 3: kelolaItem(); break;
-                case 4: antrean.tampilkan(std::cout); break;
-                case 5: mulaiProses(); break;
+            const int choice = numberInput<int>("Pilihan: ", 0, 11);
+            if (choice == 0) break;
+            switch (choice) {
+                case 1: manageServices(); break;
+                case 2: receiveLaundry(); break;
+                case 3: manageItems(); break;
+                case 4: queue.display(std::cout); break;
+                case 5: startProcessing(); break;
                 case 6:
-                    if (sedangDicuci) sedangDicuci->tampilkan(std::cout);
+                    if (currentReceipt) currentReceipt->display(std::cout);
                     else std::cout << "Tidak ada cucian dalam proses.\n";
                     break;
-                case 7: selesaikan(); break;
-                case 8: rak.tampilkan(std::cout); break;
-                case 9: ambilCucian(); break;
-                case 10: cariNota(); break;
-                case 11: riwayat.tampilkan(std::cout); break;
+                case 7: completeProcessing(); break;
+                case 8: rack.display(std::cout); break;
+                case 9: pickupLaundry(); break;
+                case 10: findReceipt(); break;
+                case 11: history.display(std::cout); break;
             }
         }
     } catch (const InputBerakhir&) {

@@ -3,26 +3,25 @@
 #include "QueueNota.h"
 
 class StackRak {
-    struct Node {
-        std::unique_ptr<Nota> data;
-        Node* next = nullptr;
+    struct StackRakNode {
+        std::unique_ptr<QueueNotaData> data;
+        StackRakNode* next = nullptr;
     };
-    Node* top = nullptr;
-    std::size_t banyak = 0;
-    Node* lepasAtas();
-    void pasangAtas(Node* node);
+    StackRakNode* top = nullptr;
+    std::size_t count = 0;
+    StackRakNode* detachTop();
+    void attachTop(StackRakNode* node);
 public:
     StackRak() = default;
     ~StackRak();
     StackRak(const StackRak&) = delete;
     StackRak& operator=(const StackRak&) = delete;
-    void push(std::unique_ptr<Nota>&& nota);
-    std::unique_ptr<Nota> pop();
-    const Nota* peek() const;
-    Nota* cari(const std::string& id) const;
-    // Pakai stack sementara, lalu pulihkan urutan nota lain.
-    std::unique_ptr<Nota> ambil(const std::string& id, std::size_t& dipindah);
-    std::size_t ukuran() const { return banyak; }
-    void tampilkan(std::ostream& out) const;
+    void push(std::unique_ptr<QueueNotaData>&& receipt);
+    std::unique_ptr<QueueNotaData> pop();
+    const QueueNotaData* peek() const;
+    QueueNotaData* find(const std::string& id) const;
+    std::unique_ptr<QueueNotaData> take(const std::string& id, std::size_t& movedCount);
+    std::size_t size() const { return count; }
+    void display(std::ostream& output) const;
 };
 #endif

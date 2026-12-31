@@ -6,39 +6,38 @@
 #include <string>
 #include <cstddef>
 
-enum class StatusNota { Mengantre, Dicuci, SiapDiambil, Diambil };
+enum class QueueNotaStatus { Queued, Washing, ReadyForPickup, PickedUp };
 
-struct Nota {
-    std::string id, nama;
-    double berat;
-    Layanan layanan; // Salinan tarif: perubahan katalog tidak mengubah nota lama.
+struct QueueNotaData {
+    std::string id, customerName;
+    double weightKg;
+    BSTLayananData service;
     long long total;
-    StatusNota status = StatusNota::Mengantre;
-    std::string waktuSelesai;
+    QueueNotaStatus status = QueueNotaStatus::Queued;
+    std::string completionTime;
     LinkedListItem items;
-    Nota(const std::string& idBaru, const std::string& pelanggan,
-         double beratKg, const Layanan& pilihan);
-    void tampilkan(std::ostream& out) const;
+    QueueNotaData(const std::string& newId, const std::string& customer,
+         double weight, const BSTLayananData& selectedService);
+    void display(std::ostream& output) const;
 };
 
 class QueueNota {
-    struct Node {
-        std::unique_ptr<Nota> data;
-        Node* next = nullptr;
+    struct QueueNotaNode {
+        std::unique_ptr<QueueNotaData> data;
+        QueueNotaNode* next = nullptr;
     };
-    Node* front = nullptr;
-    Node* rear = nullptr;
-    std::size_t banyak = 0;
+    QueueNotaNode* front = nullptr;
+    QueueNotaNode* rear = nullptr;
+    std::size_t count = 0;
 public:
     QueueNota() = default;
     ~QueueNota();
     QueueNota(const QueueNota&) = delete;
     QueueNota& operator=(const QueueNota&) = delete;
-    // Pointer ownership berpindah. Objek Nota tidak disalin.
-    void enqueue(std::unique_ptr<Nota>&& nota);
-    std::unique_ptr<Nota> dequeue();
-    Nota* cari(const std::string& id) const;
-    std::size_t ukuran() const { return banyak; }
-    void tampilkan(std::ostream& out) const;
+    void enqueue(std::unique_ptr<QueueNotaData>&& receipt);
+    std::unique_ptr<QueueNotaData> dequeue();
+    QueueNotaData* find(const std::string& id) const;
+    std::size_t size() const { return count; }
+    void display(std::ostream& output) const;
 };
 #endif
